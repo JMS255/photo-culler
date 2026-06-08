@@ -1,0 +1,9 @@
+dist/
+build/
+__pycache__/
+*.pyc
+*.pyo
+*.spec
+.env
+venv/
+.venv/
