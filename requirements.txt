@@ -1,0 +1,8 @@
+rawpy>=0.18.0
+imagehash>=4.3.0
+watchdog>=4.0.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+Pillow>=10.0.0
+brisque>=0.0.16
+scipy>=1.10.0

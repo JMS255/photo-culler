@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo Culler — AI-Powered Culling for Event Photographers</title>
+  <meta name="description" content="Stop wasting hours sorting bad photos. Photo Culler automatically separates your best shots from the rejects — free, forever." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0F0E0C;
+      --surface:  #1A1916;
+      --card:     #222018;
+      --border:   #2E2B26;
+      --text:     #F0EBE3;
+      --sub:      #8A8580;
+      --accent:   #C07F4A;
+      --accent2:  #E09E6A;
+      --green:    #4CAF72;
+      --amber:    #D4A840;
+      --red:      #E05555;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── Utilities ─────────────────────────────────────────────────────── */
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+    .tag {
+      display: inline-block;
+      background: rgba(192,127,74,.15);
+      color: var(--accent2);
+      border: 1px solid rgba(192,127,74,.3);
+      border-radius: 99px;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 4px 14px;
+      margin-bottom: 18px;
+    }
+    .section-title {
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+    .section-sub {
+      color: var(--sub);
+      font-size: 1.05rem;
+      max-width: 560px;
+      margin-bottom: 48px;
+    }
+    section { padding: 96px 0; }
+    .fade-in { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
+    .fade-in.visible { opacity: 1; transform: none; }
+
+    /* ── Nav ───────────────────────────────────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      backdrop-filter: blur(16px);
+      background: rgba(15,14,12,.85);
+      border-bottom: 1px solid var(--border);
+      height: 60px;
+      display: flex; align-items: center;
+    }
+    nav .container { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+    .nav-logo { font-weight: 800; font-size: 1rem; color: var(--text); text-decoration: none; }
+    .nav-logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 28px; list-style: none; }
+    .nav-links a { color: var(--sub); text-decoration: none; font-size: .9rem; transition: color .2s; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-dl {
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 20px;
+      border-radius: 8px;
+      font-size: .85rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background .2s, transform .1s;
+    }
+    .nav-dl:hover { background: var(--accent2); transform: translateY(-1px); }
+
+    /* ── Hero ──────────────────────────────────────────────────────────── */
+    #hero {
+      padding: 160px 0 100px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    #hero::before {
+      content: "";
+      position: absolute;
+      top: -200px; left: 50%; transform: translateX(-50%);
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(192,127,74,.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-eyebrow { margin-bottom: 24px; }
+    .hero-title {
+      font-size: clamp(2.4rem, 5vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1.1;
+      max-width: 780px;
+      margin: 0 auto 24px;
+      letter-spacing: -.02em;
+    }
+    .hero-title .highlight { color: var(--accent); }
+    .hero-sub {
+      color: var(--sub);
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      max-width: 560px;
+      margin: 0 auto 48px;
+    }
+    .hero-cta { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--accent);
+      color: #fff;
+      padding: 16px 32px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 4px 24px rgba(192,127,74,.3);
+    }
+    .btn-primary:hover { background: var(--accent2); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(192,127,74,.4); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--card);
+      color: var(--text);
+      padding: 16px 28px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      transition: background .2s, transform .15s;
+    }
+    .btn-secondary:hover { background: var(--border); transform: translateY(-2px); }
+    .hero-note { margin-top: 20px; color: var(--sub); font-size: .85rem; }
+    .hero-note strong { color: var(--green); }
+
+    /* ── App preview ───────────────────────────────────────────────────── */
+    .app-preview {
+      margin-top: 64px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,.6);
+    }
+    .app-preview-bar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #E05555; }
+    .dot-y { background: #D4A840; }
+    .dot-g { background: #4CAF72; }
+    .app-preview-bar span { margin-left: 12px; font-size: .8rem; color: var(--sub); }
+    .preview-content { padding: 24px; font-family: "Courier New", monospace; font-size: .82rem; line-height: 1.8; }
+    .log-deliver { color: #4CAF72; }
+    .log-maybe   { color: #D4A840; }
+    .log-reject  { color: #E05555; }
+    .log-gemini  { color: #9575CD; }
+    .log-sub     { color: #8A8580; }
+
+    /* ── Problem ───────────────────────────────────────────────────────── */
+    #problem { background: var(--surface); }
+    .problem-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
+    .problem-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+    }
+    .problem-card .icon { font-size: 2rem; margin-bottom: 12px; }
+    .problem-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .problem-card p { color: var(--sub); font-size: .9rem; }
+
+    /* ── Value equation ────────────────────────────────────────────────── */
+    #value { text-align: center; }
+    .value-eq {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 48px 0;
+    }
+    .ve-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 28px;
+      text-align: center;
+      min-width: 160px;
+    }
+    .ve-box .ve-label { font-size: .75rem; color: var(--sub); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+    .ve-box .ve-value { font-size: 1.1rem; font-weight: 700; }
+    .ve-box.positive .ve-value { color: var(--green); }
+    .ve-box.negative .ve-value { color: var(--red); }
+    .ve-op { font-size: 2rem; color: var(--sub); font-weight: 300; }
+    .ve-result {
+      background: linear-gradient(135deg, rgba(192,127,74,.2), rgba(192,127,74,.05));
+      border: 1px solid rgba(192,127,74,.4);
+      border-radius: 16px;
+      padding: 32px 48px;
+      margin-top: 32px;
+      display: inline-block;
+    }
+    .ve-result .ve-label { color: var(--accent); font-size: .85rem; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px; }
+    .ve-result .ve-value { font-size: 1.6rem; font-weight: 800; }
+
+    /* ── Features ──────────────────────────────────────────────────────── */
+    #features { background: var(--surface); }
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 32px;
+      transition: border-color .2s, transform .2s;
+    }
+    .feature-card:hover { border-color: var(--accent); transform: translateY(-4px); }
+    .feature-icon { font-size: 2rem; margin-bottom: 16px; }
+    .feature-card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    .feature-card p { color: var(--sub); font-size: .9rem; line-height: 1.6; }
+
+    /* ── How it works ──────────────────────────────────────────────────── */
+    #how { text-align: center; }
+    .steps { display: flex; gap: 0; justify-content: center; flex-wrap: wrap; margin-top: 48px; position: relative; }
+    .step {
+      flex: 1; min-width: 200px; max-width: 280px;
+      padding: 0 24px;
+      position: relative;
+    }
+    .step:not(:last-child)::after {
+      content: "→";
+      position: absolute; right: -12px; top: 24px;
+      color: var(--accent);
+      font-size: 1.4rem;
+    }
+    .step-num {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      background: rgba(192,127,74,.15);
+      border: 1px solid rgba(192,127,74,.4);
+      color: var(--accent);
+      font-size: 1.2rem;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px;
+    }
+    .step h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .step p { color: var(--sub); font-size: .88rem; }
+
+    /* ── Output folders ────────────────────────────────────────────────── */
+    .folders-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 48px; justify-content: center; }
+    .folder-pill {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 10px 20px;
+      font-size: .9rem;
+      font-weight: 600;
+    }
+    .folder-pill .dot-f { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .folder-pill p { color: var(--sub); font-size: .78rem; font-weight: 400; margin-top: 2px; }
+
+    /* ── Tech stack ────────────────────────────────────────────────────── */
+    #tech { background: var(--surface); }
+    .tech-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+    .tech-badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: .85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .tech-badge span { color: var(--sub); font-weight: 400; font-size: .8rem; margin-left: 6px; }
+
+    /* ── Changelog ─────────────────────────────────────────────────────── */
+    #changelog {}
+    .changelog-list { display: flex; flex-direction: column; gap: 24px; margin-top: 0; }
+    .cl-entry {
+      display: flex; gap: 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 28px;
+    }
+    .cl-version {
+      flex-shrink: 0;
+      text-align: right;
+      min-width: 80px;
+    }
+    .cl-version .ver { font-weight: 800; font-size: 1.1rem; color: var(--accent); }
+    .cl-version .date { color: var(--sub); font-size: .78rem; margin-top: 4px; }
+    .cl-body h3 { font-size: .95rem; font-weight: 700; margin-bottom: 10px; }
+    .cl-items { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .cl-items li { color: var(--sub); font-size: .88rem; display: flex; gap: 8px; }
+    .cl-items li::before { content: "—"; color: var(--accent); flex-shrink: 0; }
+    .cl-divider { width: 1px; background: var(--border); flex-shrink: 0; }
+
+    /* ── Download CTA ──────────────────────────────────────────────────── */
+    #download {
+      background: var(--surface);
+      text-align: center;
+    }
+    .download-box {
+      background: linear-gradient(135deg, rgba(192,127,74,.12), rgba(192,127,74,.04));
+      border: 1px solid rgba(192,127,74,.3);
+      border-radius: 20px;
+      padding: 64px 48px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    .download-box h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 800; margin-bottom: 12px; }
+    .download-box p { color: var(--sub); margin-bottom: 36px; }
+    .download-meta { margin-top: 16px; color: var(--sub); font-size: .82rem; }
+    .download-meta strong { color: var(--green); }
+
+    /* ── Footer ────────────────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 48px 0;
+      color: var(--sub);
+      font-size: .88rem;
+    }
+    footer .container { display: flex; align-items: center; justify-content: space-between; flex-wrap: gap; gap: 16px; }
+    footer a { color: var(--sub); text-decoration: none; transition: color .2s; }
+    footer a:hover { color: var(--accent); }
+    .footer-links { display: flex; gap: 24px; }
+    .footer-brand strong { color: var(--text); }
+    .footer-brand .craftifyle { color: var(--accent); }
+
+    @media (max-width: 600px) {
+      .nav-links { display: none; }
+      .step:not(:last-child)::after { display: none; }
+      .cl-entry { flex-direction: column; gap: 12px; }
+      .cl-divider { display: none; }
+      .cl-version { text-align: left; }
+      footer .container { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Nav ─────────────────────────────────────────────────────────────────── -->
+<nav>
+  <div class="container">
+    <a href="#" class="nav-logo">📷 Photo<span>Culler</span></a>
+    <ul class="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#tech">Tech</a></li>
+      <li><a href="#changelog">Changelog</a></li>
+    </ul>
+    <a href="#download" class="nav-dl">↓ Download Free</a>
+  </div>
+</nav>
+
+<!-- ── Hero ────────────────────────────────────────────────────────────────── -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-eyebrow">
+      <span class="tag">Free · Open Source · Windows</span>
+    </div>
+    <h1 class="hero-title fade-in">
+      Cull 500 Event Photos<br /><span class="highlight">in Minutes, Not Hours.</span>
+    </h1>
+    <p class="hero-sub fade-in">
+      Photo Culler automatically separates your best shots from the rejects —
+      using computer vision and AI, so you can spend more time shooting and less time sorting.
+    </p>
+    <div class="hero-cta fade-in">
+      <a href="#download" class="btn-primary">
+        ↓ &nbsp;Download Free
+      </a>
+      <a href="#how" class="btn-secondary">See how it works →</a>
+    </div>
+    <p class="hero-note fade-in">
+      <strong>100% Free.</strong> No subscription. No account. Runs entirely on your machine.
+    </p>
+
+    <!-- App preview mockup -->
+    <div class="app-preview fade-in">
+      <div class="app-preview-bar">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+        <span>Photo Culler v2.0 — Culling 487 photos...</span>
+      </div>
+      <div class="preview-content">
+        <div class="log-sub">15:21:10  Found 487 image(s) — analyzing...</div>
+        <div class="log-deliver">15:21:14  [✓ DELIVER]  DSC05192.ARW  score=0.84  faces=2(38.2%)  exp=108  sharp=142</div>
+        <div class="log-deliver">15:21:15  [✓ DELIVER]  DSC05193.ARW  score=0.79  faces=1(42.1%)  exp=114  sharp=188</div>
+        <div class="log-maybe">15:21:16  [? MAYBE  ]  DSC05196.ARW  score=0.51  faces=3(12.4%)  exp=98   sharp=96</div>
+        <div class="log-reject">15:21:17  [✗ REJECT  ]  DSC05199.ARW  reason=eyes_closed  exp=110  sharp=134</div>
+        <div class="log-reject">15:21:18  [✗ REJECT  ]  DSC05201.ARW  reason=too_blurry   exp=106  sharp=18</div>
+        <div class="log-deliver">15:21:19  [✓ DELIVER]  DSC05203.ARW  score=0.88  faces=1(55.3%)  exp=112  sharp=201</div>
+        <div class="log-gemini">15:22:40  Gemini reviewing maybe/ (64 photos, 3 concurrent)...</div>
+        <div class="log-gemini">15:22:43  [↑ deliver]  DSC05196.ARW  (92%)  Open eyes, sharp subject, good exposure</div>
+        <div class="log-sub">15:24:11  Done — ✓ 312 deliver &nbsp; ? 64 maybe &nbsp; ✗ 111 reject &nbsp; | &nbsp; Gemini: ↑18 upgraded</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Problem ──────────────────────────────────────────────────────────────── -->
+<section id="problem">
+  <div class="container">
+    <div class="tag">The Problem</div>
+    <h2 class="section-title">You shot 800 photos.<br />You need to deliver 100.</h2>
+    <p class="section-sub">
+      The culling takes 3–4 hours of your life after every single event. That's time you could spend shooting, editing — or sleeping.
+    </p>
+    <div class="problem-grid">
+      <div class="problem-card fade-in">
+        <div class="icon">😴</div>
+        <h3>Eyes closed, blinked</h3>
+        <p>Manually checking every face for blinks across hundreds of burst shots is mind-numbing.</p>
+      </div>
+      <div class="problem-card fade-in">
+        <div class="icon">🌀</div>
+        <h3>Burst duplicates everywhere</h3>
+        <p>You fire 8 shots per second and end up with 40 almost-identical frames to compare side by side.</p>
+      </div>
+      <div class="problem-card fade-in">
+        <div class="icon">🔦</div>
+        <h3>Dark, blown-out, blurry</h3>
+        <p>Indoor events are brutal. Dozens of technically broken shots scattered through your selects.</p>
+      </div>
+      <div class="problem-card fade-in">
+        <div class="icon">⏰</div>
+        <h3>Hours you don't get back</h3>
+        <p>The more events you shoot, the more the culling time stacks up. It doesn't scale.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Value equation ───────────────────────────────────────────────────────── -->
+<section id="value">
+  <div class="container">
+    <div class="tag">Why It Works</div>
+    <h2 class="section-title">More value. Less friction.</h2>
+    <p class="section-sub">
+      The best tools don't just solve a problem — they make the solution feel effortless and immediate.
+    </p>
+    <div class="value-eq fade-in">
+      <div class="ve-box positive">
+        <div class="ve-label">Dream Outcome</div>
+        <div class="ve-value">Faster delivery<br/>to your clients</div>
+      </div>
+      <div class="ve-op">×</div>
+      <div class="ve-box positive">
+        <div class="ve-label">Likelihood it works</div>
+        <div class="ve-value">CV + AI<br/>does the work</div>
+      </div>
+      <div class="ve-op">÷</div>
+      <div class="ve-box negative">
+        <div class="ve-label">Time to results</div>
+        <div class="ve-value">Minutes,<br/>not hours</div>
+      </div>
+      <div class="ve-op">÷</div>
+      <div class="ve-box negative">
+        <div class="ve-label">Effort required</div>
+        <div class="ve-value">Click one<br/>button</div>
+      </div>
+    </div>
+    <div class="fade-in" style="text-align:center">
+      <div class="ve-result">
+        <div class="ve-label">= Massive Value</div>
+        <div class="ve-value">Hours saved. Every event. Free.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Features ─────────────────────────────────────────────────────────────── -->
+<section id="features">
+  <div class="container">
+    <div class="tag">Features</div>
+    <h2 class="section-title">Everything your eyes were doing.<br />Now automated.</h2>
+    <p class="section-sub">Built by a photographer, for photographers.</p>
+    <div class="features-grid">
+      <div class="feature-card fade-in">
+        <div class="feature-icon">👁️</div>
+        <h3>Blink & Eye Detection</h3>
+        <p>Automatically rejects photos where subjects have closed eyes. Haar cascade face detection runs on every shot.</p>
+      </div>
+      <div class="feature-card fade-in">
+        <div class="feature-icon">🎯</div>
+        <h3>Face Coverage Scoring</h3>
+        <p>Rewards close portraits over wide crowd shots. If there's a face filling the frame, it scores higher — because that's what clients want.</p>
+      </div>
+      <div class="feature-card fade-in">
+        <div class="feature-icon">⚡</div>
+        <h3>Hard Reject Engine</h3>
+        <p>Instantly removes technically broken shots: too dark, overexposed, motion-blurred, or too blurry — before they even hit your folders.</p>
+      </div>
+      <div class="feature-card fade-in">
+        <div class="feature-icon">📸</div>
+        <h3>Burst Duplicate Removal</h3>
+        <p>Perceptual hashing groups similar shots automatically. Only the best from each burst gets promoted — the rest go to duplicates/.</p>
+      </div>
+      <div class="feature-card fade-in">
+        <div class="feature-icon">🤖</div>
+        <h3>Gemini AI Second Pass</h3>
+        <p>Google's Gemini Vision reviews your maybe/ folder and promotes the hidden gems to deliver/ — and flags anything borderline in your deliver/ folder.</p>
+      </div>
+      <div class="feature-card fade-in">
+        <div class="feature-icon">📁</div>
+        <h3>RAW File Support</h3>
+        <p>Works natively with Sony ARW, Canon CR2/CR3, Nikon NEF, and more. No need to export JPEGs first.</p>
+      </div>
+      <div class="feature-card fade-in">
+        <div class="feature-icon">🌙</div>
+        <h3>Dark / Light Mode</h3>
+        <p>A clean, minimal interface built for photographers. Warm dark theme by default, switchable with one click.</p>
+      </div>
+      <div class="feature-card fade-in">
+        <div class="feature-icon">🔒</div>
+        <h3>Originals Never Touched</h3>
+        <p>Every photo is only copied, never moved or deleted. Your originals stay exactly where they are.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── How it works ─────────────────────────────────────────────────────────── -->
+<section id="how">
+  <div class="container">
+    <div class="tag">How It Works</div>
+    <h2 class="section-title">Three steps. That's it.</h2>
+    <p class="section-sub" style="margin: 0 auto 0">No setup. No config files. No Python required.</p>
+    <div class="steps fade-in">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Point it at your photos folder</h3>
+        <p>Select the folder with your RAW or JPEG files. Set your output location.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Click Start Culling</h3>
+        <p>Photo Culler analyzes every shot — sharpness, exposure, faces, blinks, duplicates.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Open deliver/ and start editing</h3>
+        <p>Your best shots are ready. Maybe/ has borderline picks. Rejects are safely stored, not deleted.</p>
+      </div>
+    </div>
+    <div class="folders-row fade-in">
+      <div class="folder-pill">
+        <div class="dot-f" style="background:#4CAF72"></div>
+        <div>
+          <div>deliver/</div>
+          <p>Client-ready — edit and send</p>
+        </div>
+      </div>
+      <div class="folder-pill">
+        <div class="dot-f" style="background:#D4A840"></div>
+        <div>
+          <div>maybe/</div>
+          <p>Worth a quick look</p>
+        </div>
+      </div>
+      <div class="folder-pill">
+        <div class="dot-f" style="background:#E05555"></div>
+        <div>
+          <div>reject/</div>
+          <p>Technical failures, safely kept</p>
+        </div>
+      </div>
+      <div class="folder-pill">
+        <div class="dot-f" style="background:#8A8580"></div>
+        <div>
+          <div>duplicates/</div>
+          <p>Burst extras</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Tech stack ────────────────────────────────────────────────────────────── -->
+<section id="tech">
+  <div class="container">
+    <div class="tag">Tech Stack</div>
+    <h2 class="section-title">Built on proven tools.</h2>
+    <p class="section-sub">No magic — just solid computer vision and AI libraries doing real work.</p>
+    <div class="tech-grid fade-in">
+      <div class="tech-badge">Python <span>core language</span></div>
+      <div class="tech-badge">OpenCV <span>face detection, sharpness, motion blur</span></div>
+      <div class="tech-badge">rawpy <span>Sony ARW + RAW decoding</span></div>
+      <div class="tech-badge">imagehash <span>perceptual hashing for burst dedup</span></div>
+      <div class="tech-badge">Google Gemini Vision <span>AI second-pass review</span></div>
+      <div class="tech-badge">Haar Cascade <span>face + eye detection</span></div>
+      <div class="tech-badge">Pillow <span>image processing</span></div>
+      <div class="tech-badge">tkinter <span>native Windows UI</span></div>
+      <div class="tech-badge">PyInstaller <span>standalone Windows exe</span></div>
+      <div class="tech-badge">Laplacian Variance <span>sharpness scoring</span></div>
+      <div class="tech-badge">Sobel Filter <span>motion blur detection</span></div>
+      <div class="tech-badge">Union-Find <span>burst grouping algorithm</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Changelog ─────────────────────────────────────────────────────────────── -->
+<section id="changelog">
+  <div class="container">
+    <div class="tag">Changelog</div>
+    <h2 class="section-title">What's new.</h2>
+    <p class="section-sub">Built in public. Improving with every event.</p>
+    <div class="changelog-list">
+      <div class="cl-entry fade-in">
+        <div class="cl-version">
+          <div class="ver">v2.0</div>
+          <div class="date">Jun 2026</div>
+        </div>
+        <div class="cl-divider"></div>
+        <div class="cl-body">
+          <h3>Major redesign + AI improvements</h3>
+          <ul class="cl-items">
+            <li>New tabbed UI — Cull, Gemini AI, About</li>
+            <li>Dark / light mode toggle with saved preference</li>
+            <li>Gemini AI now runs 3 concurrent requests (3× faster)</li>
+            <li>ARW thumbnail extraction — RAW loading 10× faster</li>
+            <li>Budget AI mode (gemini-1.5-flash-8b) — 4× cheaper</li>
+            <li>Cost estimator shows PHP/USD before running AI</li>
+            <li>Dedicated Gemini log tab</li>
+            <li>"Run AI Review Only" button — no re-culling needed</li>
+            <li>Remembers last used folders</li>
+            <li>Custom camera icon</li>
+            <li>James Ignacio / Craftifyle branding in About tab</li>
+          </ul>
+        </div>
+      </div>
+      <div class="cl-entry fade-in">
+        <div class="cl-version">
+          <div class="ver">v1.0</div>
+          <div class="date">May 2026</div>
+        </div>
+        <div class="cl-divider"></div>
+        <div class="cl-body">
+          <h3>Initial release</h3>
+          <ul class="cl-items">
+            <li>deliver / maybe / reject / duplicates folder system</li>
+            <li>Face coverage scoring — rewards portraits over crowd shots</li>
+            <li>Hard reject engine — blur, darkness, overexposure, motion blur, blinks</li>
+            <li>Burst duplicate removal with perceptual hashing</li>
+            <li>Sony ARW + RAW file support via rawpy</li>
+            <li>Gemini AI Vision second-pass review</li>
+            <li>Windows installer (PhotoCuller_Setup.exe)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Download ──────────────────────────────────────────────────────────────── -->
+<section id="download">
+  <div class="container">
+    <div class="download-box fade-in">
+      <div class="tag">Free Download</div>
+      <h2>Start saving hours<br />after every event.</h2>
+      <p>Windows installer. One click. No Python, no setup, no subscription.</p>
+      <!-- Replace the href below with your GitHub release download URL -->
+      <a href="https://github.com/JMS255/photo-culler/releases/latest/download/PhotoCuller_Setup.exe"
+         class="btn-primary" style="display:inline-flex; margin: 0 auto;">
+        ↓ &nbsp;Download PhotoCuller v2.0
+      </a>
+      <p class="download-meta">
+        <strong>Windows 10/11</strong> &nbsp;·&nbsp; ~87 MB &nbsp;·&nbsp; Free forever
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ────────────────────────────────────────────────────────────────── -->
+<footer>
+  <div class="container">
+    <div class="footer-brand">
+      Made with ♥ by <strong>James Ignacio</strong> &nbsp;·&nbsp;
+      <a href="https://craftifyle.business" target="_blank" class="craftifyle">Craftifyle</a>
+    </div>
+    <div class="footer-links">
+      <a href="https://craftifyle.business" target="_blank">Website</a>
+      <a href="https://www.facebook.com/james.ignacio.483443" target="_blank">Facebook</a>
+      <a href="mailto:jamesignacio255@gmail.com">Contact</a>
+      <a href="https://github.com/JMS255/photo-culler" target="_blank">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Fade-in on scroll
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add("visible"); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll(".fade-in").forEach(el => obs.observe(el));
+</script>
+
+</body>
+</html>
